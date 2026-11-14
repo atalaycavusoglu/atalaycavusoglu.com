@@ -443,6 +443,15 @@
       transform-origin: left; transform: scaleX(0); transition: transform .9s var(--ease); transition-delay: calc(var(--d, 0s) + .5s);
     }
     .step.in::before { transform: scaleX(1); }
+    /* A light runs along the connectors and each number answers in turn, so the four steps read as a loop */
+    .step:not(:last-child)::before {
+      height: 2px; top: 48px; border-radius: 2px;
+      background: linear-gradient(90deg, transparent, #ffe3d1, transparent) -90px 0 / 90px 100% no-repeat, linear-gradient(90deg, var(--accent), transparent);
+    }
+    .step.in::before { animation: streak 6s linear infinite; animation-delay: calc(var(--d, 0s) * 12.5 + 1.6s); }
+    .step.in .n { animation: stepPulse 6s ease-out infinite; animation-delay: calc(var(--d, 0s) * 12.5 + 1.5s); }
+    @keyframes streak { 0% { background-position: -90px 0, 0 0; } 22%, 100% { background-position: calc(100% + 90px) 0, 0 0; } }
+    @keyframes stepPulse { 0%, 30%, 100% { box-shadow: 0 0 0 6px rgba(255, 59, 78, .12); } 6% { box-shadow: 0 0 0 12px rgba(255, 59, 78, .32); } }
     @media (max-width: 900px) { .steps { grid-template-columns: repeat(2, 1fr); } .step:nth-child(2)::before { display: none; } }
     @media (max-width: 520px) { .steps { grid-template-columns: 1fr; } .step::before { display: none; } }
 
@@ -476,6 +485,26 @@
     .verdict { margin-top: 18px; padding: 14px 16px; border-radius: 14px; font-size: 14px; font-weight: 500; background: var(--surface); border: 1px solid var(--line); transition: color .35s, background .35s, border-color .35s; }
     .verdict.good { color: #4ade80; border-color: rgba(74, 222, 128, .3); background: rgba(74, 222, 128, .07); }
     .verdict.bad { color: #ff6b78; border-color: rgba(255, 59, 78, .35); background: rgba(255, 59, 78, .08); }
+    /* Profit curve */
+    .chart { margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--line); }
+    .chart svg { display: block; width: 100%; height: auto; margin-top: 8px; overflow: visible; }
+    .chart text { font: 600 9.5px Inter, sans-serif; fill: var(--muted); paint-order: stroke; stroke: var(--surface-strong); stroke-width: 3px; stroke-linejoin: round; }
+    .chart .zero { stroke: rgba(255, 255, 255, .24); stroke-dasharray: 3 4; }
+    .chart .be { stroke: rgba(255, 255, 255, .14); }
+    .chart .curve { stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1 2; stroke-dashoffset: 1.01; transition: stroke-dashoffset 1.5s var(--ease) .25s; }
+    .chart .area { opacity: 0; transition: opacity .9s 1s; }
+    .chart .mark { opacity: 0; transition: opacity .5s 1.3s; }
+    .chart.on .curve { stroke-dashoffset: 0; }
+    .chart.on .area { opacity: .16; }
+    .chart.on .mark { opacity: 1; }
+    .chart .mark.off { display: none; }
+    .chart .t-gain { fill: #4ade80; }
+    .chart .t-loss { fill: #ff6b78; }
+    .chart .t-be, .chart .mark text { fill: var(--text); }
+    .chart .pt { fill: #4ade80; stroke: var(--surface-strong); stroke-width: 2; }
+    .chart .ring { fill: none; stroke: #4ade80; stroke-width: 1.5; transform-box: fill-box; transform-origin: center; animation: ping 2s cubic-bezier(0, 0, .2, 1) infinite; }
+    .chart .neg .pt { fill: var(--accent); }
+    .chart .neg .ring { stroke: var(--accent); }
     .calc-note { margin-top: 16px; font-size: 13px; color: var(--muted); }
     .calc-note a { color: var(--accent); }
     @media (max-width: 860px) { .calc { grid-template-columns: 1fr; } }
@@ -969,6 +998,20 @@
             <div><span><span class="tr">Katkı marjı (reklam öncesi)</span><span class="en">Contribution margin (before ads)</span></span><b id="cmVal">303 ₺</b></div>
             <div><span><span class="tr">Sipariş başı en fazla reklam harcaması</span><span class="en">Max ad spend per order</span></span><b id="maxCpa">303 ₺</b></div>
           </div>
+          <figure class="chart" id="calcChart">
+            <figcaption class="k"><span class="tr">Sipariş başı kâr, ROAS'a göre</span><span class="en">Profit per order by ROAS</span></figcaption>
+            <svg viewBox="0 0 320 146" aria-hidden="true">
+              <defs><linearGradient id="chartGrad" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="146"><stop stop-color="#4ade80"/><stop stop-color="#ff3b4e"/></linearGradient></defs>
+              <path class="area" fill="url(#chartGrad)"/>
+              <line class="zero" x1="8" x2="312"/>
+              <line class="be" y1="18" y2="142"/>
+              <path class="curve" pathLength="1" fill="none" stroke="url(#chartGrad)"/>
+              <text class="t-gain" x="8"></text>
+              <text class="t-loss" x="8"></text>
+              <text class="t-be" y="12" text-anchor="middle"></text>
+              <g class="mark"><circle class="ring" r="5"/><circle class="pt" r="4.5"/><text y="3.5"></text></g>
+            </svg>
+          </figure>
           <div class="verdict" id="verdict"></div>
           <p class="calc-note"><span class="tr">Hesabın mantığını <a href="blog/roas-tek-basina-yetmez/">ROAS tek başına yetmez</a> yazımda anlattım.</span><span class="en">I explain the logic in my post <a href="blog/roas-tek-basina-yetmez/">“ROAS isn't enough”</a> (Turkish).</span></p>
         </div>
@@ -1290,14 +1333,16 @@
           gain: function (roas, v) { return "ROAS " + roas + " ile her siparişte " + v + " kâr kalıyor."; },
           even: function (roas) { return "ROAS " + roas + " tam başabaş noktasında: kâr da yok, zarar da."; },
           none: "Bu rakamlarla reklam öncesi bile kâr kalmıyor; önce fiyatı ya da maliyetleri gözden geçir.",
-          empty: "Kampanyanın ROAS'ını girersen sipariş başı kâr/zararı da gösteririm."
+          empty: "Kampanyanın ROAS'ını girersen sipariş başı kâr/zararı da gösteririm.",
+          be: "Başabaş", up: "kâr", down: "zarar"
         },
         en: {
           loss: function (roas, v) { return "At ROAS " + roas + " you lose " + v + " on every order."; },
           gain: function (roas, v) { return "At ROAS " + roas + " you keep " + v + " profit per order."; },
           even: function (roas) { return "ROAS " + roas + " is exactly break-even: no profit, no loss."; },
           none: "With these numbers there's no margin even before ads; revisit the price or costs first.",
-          empty: "Enter your campaign's ROAS to see profit or loss per order."
+          empty: "Enter your campaign's ROAS to see profit or loss per order.",
+          be: "Break-even", up: "profit", down: "loss"
         }
       };
       function num(v) {
@@ -1327,6 +1372,71 @@
         });
       }
       function lira(v) { return fmt(v) + " ₺"; }
+
+      // Profit-per-order curve: crosses zero at break-even, the dot is the campaign
+      var chart = document.getElementById("calcChart"), chartCur = null, chartRaf;
+      function cq(sel) { return chart.querySelector(sel); }
+      function drawChart(s) {
+        var t = calcText[root.lang] || calcText.tr;
+        var be = s.price / s.cm, r = s.roas;
+        var x0 = Math.max(0.45 * Math.min(be, r || be), be * 0.25);
+        var x1 = Math.max(be, Math.min(r || be, be * 4)) * 1.8;
+        function profit(x) { return s.cm - s.price / x; }
+        var p0 = profit(x0), p1 = profit(x1);
+        function X(x) { return 8 + (x - x0) / (x1 - x0) * 304; }
+        function Y(p) { return 138 - (p - p0) / (p1 - p0) * 116; }
+        var d = "", n = 48;
+        for (var k = 0; k <= n; k++) {
+          var x = x0 + (x1 - x0) * k / n;
+          d += (k ? "L" : "M") + X(x).toFixed(1) + " " + Y(profit(x)).toFixed(1);
+        }
+        var zy = Y(0).toFixed(1), bx = X(be).toFixed(1);
+        cq(".curve").setAttribute("d", d);
+        cq(".area").setAttribute("d", d + "L312 " + zy + "L8 " + zy + "Z");
+        chart.querySelectorAll("stop").forEach(function (st) { st.setAttribute("offset", zy / 146); });
+        cq(".zero").setAttribute("y1", zy); cq(".zero").setAttribute("y2", zy);
+        cq(".be").setAttribute("x1", bx); cq(".be").setAttribute("x2", bx);
+        cq(".t-be").setAttribute("x", bx); cq(".t-be").textContent = t.be + " " + fmt(be, 1);
+        cq(".t-gain").setAttribute("y", zy - 6); cq(".t-gain").textContent = t.up;
+        cq(".t-loss").setAttribute("y", +zy + 13); cq(".t-loss").textContent = t.down;
+
+        var mark = cq(".mark"), label = mark.querySelector("text");
+        mark.classList.toggle("off", !(r > 0));
+        if (r > 0) {
+          var rc = Math.min(Math.max(r, x0), x1), neg = profit(r) < -0.5;
+          mark.setAttribute("transform", "translate(" + X(rc).toFixed(1) + " " + Y(profit(rc)).toFixed(1) + ")");
+          mark.classList.toggle("neg", neg);
+          label.setAttribute("x", neg ? 10 : -10);
+          label.setAttribute("text-anchor", neg ? "start" : "end");
+          label.textContent = "ROAS " + fmt(r, 1);
+        }
+        chart.classList.toggle("on", calcSeen);
+      }
+      function chartTo(to) {
+        cancelAnimationFrame(chartRaf);
+        chart.style.display = to ? "" : "none";
+        var from = chartCur, t0 = null;
+        if (!to || !from || !calcSeen || reduce) { chartCur = to; if (to) drawChart(to); return; }
+        chartRaf = requestAnimationFrame(function step(ts) {
+          if (!t0) t0 = ts;
+          var p = Math.min((ts - t0) / 450, 1), e = 1 - Math.pow(1 - p, 3);
+          chartCur = {
+            price: from.price + (to.price - from.price) * e,
+            cm: from.cm + (to.cm - from.cm) * e,
+            // the dot appears or disappears outright rather than sliding in from zero
+            roas: from.roas && to.roas ? from.roas + (to.roas - from.roas) * e : to.roas
+          };
+          drawChart(chartCur);
+          if (p < 1) chartRaf = requestAnimationFrame(step);
+        });
+      }
+      // Keep screen readers from announcing every frame of a tween
+      var calcOut = document.querySelector(".calc-out"), busyTimer;
+      function busy() {
+        calcOut.setAttribute("aria-busy", "true");
+        clearTimeout(busyTimer);
+        busyTimer = setTimeout(function () { calcOut.removeAttribute("aria-busy"); }, calcDur + 80);
+      }
       function ratio(v) { return fmt(v, 1); }
       function calc() {
         var f = calcForm.elements, t = calcText[root.lang] || calcText.tr;
@@ -1341,6 +1451,8 @@
         if (calcSeen) [vat, cost, other, Math.max(cm, 0)].forEach(function (v, i) {
           document.getElementById("calcBar").children[i].style.flexGrow = Math.max(v, 0);
         });
+        busy();
+        chartTo(price > 0 && cm > 0 ? { price: price, cm: cm, roas: roas > 0 ? roas : 0 } : null);
         tween("cmVal", cm, lira);
         tween("maxCpa", Math.max(cm, 0), lira);
 
@@ -1369,7 +1481,7 @@
           calc();
           calcDur = 450;
         }, { threshold: 0.15, rootMargin: "0px 0px -60px 0px" });
-        calcIo.observe(document.querySelector(".calc-out"));
+        calcIo.observe(calcOut);
       }
 
       /* ---------- Contact form ---------- */
