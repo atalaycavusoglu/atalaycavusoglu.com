@@ -545,6 +545,55 @@
     }
     @keyframes pop { from { transform: scale(0) rotate(-45deg); } 60% { transform: scale(1.2); } }
 
+    /* Budget game */
+    .game-form { align-content: start; }
+    .slider { --v: 25%; }
+    .srow { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+    .srow b { font: 600 15px "Space Grotesk", sans-serif; color: var(--text); font-variant-numeric: tabular-nums; }
+    .slider input {
+      -webkit-appearance: none; appearance: none; width: 100%; height: 6px; margin: 8px 0 6px; border-radius: 999px; outline: none; cursor: pointer;
+      background: linear-gradient(90deg, var(--c) var(--v), rgba(255, 255, 255, .1) var(--v));
+    }
+    .slider input::-webkit-slider-thumb {
+      -webkit-appearance: none; width: 22px; height: 22px; border-radius: 50%; background: #fff; border: 4px solid var(--c);
+      box-shadow: 0 2px 10px rgba(0, 0, 0, .5); transition: transform .2s var(--ease);
+    }
+    .slider input::-moz-range-thumb {
+      width: 14px; height: 14px; border-radius: 50%; background: #fff; border: 4px solid var(--c);
+      box-shadow: 0 2px 10px rgba(0, 0, 0, .5); transition: transform .2s var(--ease);
+    }
+    .slider input:hover::-webkit-slider-thumb, .slider input:active::-webkit-slider-thumb { transform: scale(1.18); }
+    .slider input:hover::-moz-range-thumb, .slider input:active::-moz-range-thumb { transform: scale(1.18); }
+    .slider input:focus-visible { box-shadow: 0 0 0 4px rgba(255, 255, 255, .18); }
+    .game-left { display: flex; justify-content: space-between; padding-top: 14px; border-top: 1px solid var(--line); font-size: 14px; color: var(--muted); }
+    .game-left b { font: 600 16px "Space Grotesk", sans-serif; color: var(--text); font-variant-numeric: tabular-nums; }
+    .game-form .send { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 4px; }
+    .game-form button.btn { cursor: pointer; font: inherit; font-weight: 600; font-size: 14px; }
+    .game-form button.btn:not(.primary) { color: var(--text); }
+    .game-form button[disabled] { opacity: .6; cursor: progress; }
+    .gbars { display: grid; gap: 12px; margin: 24px 0 4px; }
+    .gbar { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; align-items: center; font-size: 13.5px; color: var(--muted); }
+    .gbar b {
+      font: 600 12.5px "Space Grotesk", sans-serif; padding: 2px 9px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line);
+      opacity: 0; transform: scale(.8); transition: opacity .4s var(--ease), transform .4s var(--ease); transition-delay: calc(var(--i) * .08s);
+    }
+    .gbar b.good { color: #4ade80; border-color: rgba(74, 222, 128, .3); }
+    .gbar b.bad { color: #ff6b78; border-color: rgba(255, 59, 78, .35); }
+    .done .gbar b { opacity: 1; transform: none; }
+    .gbar i { grid-column: 1 / -1; display: block; height: 8px; border-radius: 999px; background: var(--surface); overflow: hidden; }
+    .gbar em {
+      display: block; height: 100%; border-radius: inherit; background: var(--c);
+      transform-origin: left; transform: scaleX(var(--s, 0)); transition: transform 1.2s var(--ease); transition-delay: calc(var(--i) * .12s);
+    }
+    .stars { position: relative; display: flex; gap: 6px; margin-top: 20px; }
+    .stars svg { width: 28px; height: 28px; fill: rgba(255, 255, 255, .1); transition: fill .3s; }
+    .stars svg.on { fill: #fbbf24; animation: pop .5s var(--ease) backwards; animation-delay: calc(var(--i) * .15s); }
+    .spark { position: absolute; left: 45px; top: 11px; width: 6px; height: 6px; border-radius: 50%; background: var(--c); animation: spark .9s var(--ease) forwards; }
+    @keyframes spark { to { transform: translate(var(--x), var(--y)) scale(0); opacity: 0; } }
+    #gameOut .big, .gbars, .stars { transition: opacity .3s; }
+    #gameOut.stale .big, .stale .gbars, .stale .stars { opacity: .4; }
+    .verdict:empty { display: none; }
+
     /* Latest writing */
     .post-link {
       display: grid; grid-template-columns: 1fr auto; gap: 24px; align-items: center;
@@ -1095,6 +1144,54 @@
       </div>
     </section>
 
+    <section id="game" class="wrap">
+      <div class="label reveal"><span class="tr">Mini oyun</span><span class="en">Mini game</span></div>
+      <h2 class="reveal"><span class="tr">Bütçeni dağıt, <span class="grad">kârı yakala.</span></span><span class="en">Split the budget, <span class="grad">catch the profit.</span></span></h2>
+      <p class="lead reveal" style="margin:-24px 0 36px">
+        <span class="tr">100.000 ₺ reklam bütçen var. Dört kanala dağıt ve kampanyayı başlat; sonuca bakıp dağılımı düzelt. Her kanal bir noktadan sonra doyar ve bütçenin tamamını harcamak zorunda değilsin.</span>
+        <span class="en">You have a ₺100,000 ad budget. Split it across four channels and launch; read the result and adjust. Every channel saturates at some point, and you don't have to spend it all.</span>
+      </p>
+      <div class="calc">
+        <form class="calc-form game-form reveal" id="gameForm" autocomplete="off" onsubmit="return false">
+          <label class="full slider" style="--c:var(--accent-3)">
+            <span class="srow"><span><span class="tr">Google Arama</span><span class="en">Google Search</span></span><b></b></span>
+            <input type="range" name="g0" min="0" max="100" step="5" value="25">
+          </label>
+          <label class="full slider" style="--c:var(--accent-2)">
+            <span class="srow"><span><span class="tr">Meta</span><span class="en">Meta</span></span><b></b></span>
+            <input type="range" name="g1" min="0" max="100" step="5" value="25">
+          </label>
+          <label class="full slider" style="--c:var(--accent)">
+            <span class="srow"><span><span class="tr">Pazaryeri reklamı</span><span class="en">Marketplace ads</span></span><b></b></span>
+            <input type="range" name="g2" min="0" max="100" step="5" value="25">
+          </label>
+          <label class="full slider" style="--c:#22c55e">
+            <span class="srow"><span><span class="tr">E-posta & CRM</span><span class="en">Email & CRM</span></span><b></b></span>
+            <input type="range" name="g3" min="0" max="100" step="5" value="25">
+          </label>
+          <div class="game-left full"><span><span class="tr">Kalan bütçe</span><span class="en">Budget left</span></span><b id="gameLeft"></b></div>
+          <div class="send full">
+            <button class="btn primary" type="button" id="gameRun"><span class="tr">Kampanyayı başlat</span><span class="en">Launch campaign</span> <span class="arrow">→</span></button>
+            <button class="btn" type="button" id="gameNew"><span class="tr">Yeni pazar</span><span class="en">New market</span></button>
+          </div>
+        </form>
+        <div class="calc-out reveal" id="gameOut" style="--d:.1s" aria-live="polite">
+          <div class="k"><span class="tr">Kampanya kârı</span><span class="en">Campaign profit</span></div>
+          <div class="big sm grad" id="gameProfit">—</div>
+          <div class="sub" id="gameSub"></div>
+          <div class="gbars">
+            <div class="gbar" style="--c:var(--accent-3);--i:0"><span><span class="tr">Google Arama</span><span class="en">Google Search</span></span><b></b><i><em></em></i></div>
+            <div class="gbar" style="--c:var(--accent-2);--i:1"><span><span class="tr">Meta</span><span class="en">Meta</span></span><b></b><i><em></em></i></div>
+            <div class="gbar" style="--c:var(--accent);--i:2"><span><span class="tr">Pazaryeri reklamı</span><span class="en">Marketplace ads</span></span><b></b><i><em></em></i></div>
+            <div class="gbar" style="--c:#22c55e;--i:3"><span><span class="tr">E-posta & CRM</span><span class="en">Email & CRM</span></span><b></b><i><em></em></i></div>
+          </div>
+          <div class="stars" id="gameStars" aria-hidden="true"><svg viewBox="0 0 24 24" style="--i:0"><path d="m12 2 3.1 6.3 6.9 1-5 4.9 1.2 6.8-6.2-3.2L5.8 21 7 14.2 2 9.3l6.9-1z"/></svg><svg viewBox="0 0 24 24" style="--i:1"><path d="m12 2 3.1 6.3 6.9 1-5 4.9 1.2 6.8-6.2-3.2L5.8 21 7 14.2 2 9.3l6.9-1z"/></svg><svg viewBox="0 0 24 24" style="--i:2"><path d="m12 2 3.1 6.3 6.9 1-5 4.9 1.2 6.8-6.2-3.2L5.8 21 7 14.2 2 9.3l6.9-1z"/></svg></div>
+          <div class="verdict" id="gameVerdict"></div>
+          <p class="calc-note" id="gameMeta"></p>
+        </div>
+      </div>
+    </section>
+
     <section id="writing" class="wrap">
       <div class="label reveal"><span class="tr">Blog</span><span class="en">Writing</span></div>
       <h2 class="reveal"><span class="tr">Son <span class="grad">yazılar</span></span><span class="en">Latest <span class="grad">writing</span></span></h2>
@@ -1616,6 +1713,161 @@
         }, { threshold: 0.15, rootMargin: "0px 0px -60px 0px" });
         planIo.observe(planOut);
       }
+
+      /* ---------- Budget game ---------- */
+      // Each channel earns cap * (1 - e^(-spend / k)) thousand lira: strong at first, then it saturates.
+      var gameForm = document.getElementById("gameForm"), gameOut = document.getElementById("gameOut");
+      var sliders = Array.prototype.slice.call(gameForm.querySelectorAll("input[type=range]"));
+      var gbars = gameOut.querySelectorAll(".gbar"), stars = document.getElementById("gameStars");
+      var G = { margin: 0.3, budget: 100, tries: 0, best: 0, last: null, timer: null };
+      var gBase = [{ cap: 420, k: 30 }, { cap: 300, k: 120 }, { cap: 330, k: 60 }, { cap: 90, k: 6 }];
+      var market = gBase;
+      var gameText = {
+        tr: {
+          idle: "Dağılımı yap ve kampanyayı başlat.",
+          sub: function (rev, spend, roas) { return "Ciro " + rev + " · Harcama " + spend + " · ROAS " + roas; },
+          win: function (p) { return "Usta işi! Skorun %" + p + ": bu pazarda neredeyse en iyi dağılım. Yeni bir pazarda dene."; },
+          score: function (p) { return "Skorun %" + p + ". "; },
+          lost: "Zarar ettin. ",
+          over: function (n) { return n + " parasının karşılığını vermiyor, oradan bütçe çek"; },
+          under: function (n) { return n + " daha fazlasını kaldırır"; },
+          all: "Bütçenin hepsini harcamak zorunda değilsin.",
+          tip: "İpucu: ",
+          meta: function (n, b) { return "Deneme " + n + " · En iyi skor %" + b; }
+        },
+        en: {
+          idle: "Set your split and launch the campaign.",
+          sub: function (rev, spend, roas) { return "Revenue " + rev + " · Spend " + spend + " · ROAS " + roas; },
+          win: function (p) { return "Expert work! Score " + p + "%: close to the best possible split for this market. Try a new one."; },
+          score: function (p) { return "Score " + p + "%. "; },
+          lost: "You lost money. ",
+          over: function (n) { return n + " is not paying back, pull budget out of it"; },
+          under: function (n) { return n + " can take more"; },
+          all: "You don't have to spend the whole budget.",
+          tip: "Tip: ",
+          meta: function (n, b) { return "Attempt " + n + " · Best score " + b + "%"; }
+        }
+      };
+      function gRev(c, spend) { return c.cap * (1 - Math.exp(-spend / c.k)); }
+      function gProfit(a) {
+        return a.reduce(function (sum, spend, i) { return sum + G.margin * gRev(market[i], spend) - spend; }, 0);
+      }
+      // Returns are concave, so adding 1k at a time to the best channel finds the optimum
+      function gBest() {
+        var a = market.map(function () { return 0; });
+        for (var left = G.budget; left > 0; left--) {
+          var pick = -1, gain = 0;
+          market.forEach(function (c, i) {
+            var g = G.margin * (gRev(c, a[i] + 1) - gRev(c, a[i])) - 1;
+            if (g > gain) { gain = g; pick = i; }
+          });
+          if (pick < 0) break;
+          a[pick]++;
+        }
+        return a;
+      }
+      function gName(i) { return gbars[i].querySelector("." + (root.lang === "en" ? "en" : "tr")).textContent; }
+      function gAlloc() { return sliders.map(function (el) { return +el.value; }); }
+      function gSync(moved) {
+        var a = gAlloc(), total = a.reduce(function (x, y) { return x + y; }, 0);
+        if (moved && total > G.budget) { moved.value = +moved.value - (total - G.budget); total = G.budget; }
+        sliders.forEach(function (el) {
+          var label = el.closest("label");
+          label.style.setProperty("--v", el.value + "%");
+          label.querySelector("b").textContent = lira(el.value * 1000);
+        });
+        document.getElementById("gameLeft").textContent = lira((G.budget - total) * 1000);
+        if (moved && G.last) gameOut.classList.add("stale");
+      }
+      function gRender() {
+        var t = gameText[root.lang] || gameText.tr, r = G.last;
+        var sub = document.getElementById("gameSub"), verdict = document.getElementById("gameVerdict");
+        gSync();
+        if (!r) {
+          sub.textContent = t.idle; verdict.textContent = ""; verdict.className = "verdict";
+          document.getElementById("gameMeta").textContent = "";
+          return;
+        }
+        sub.textContent = t.sub(lira(r.rev * 1000), lira(r.spend * 1000), r.spend ? fmt(r.rev / r.spend, 1) : "—");
+        var pct = Math.round(r.score * 100), text;
+        if (r.score >= 0.97) text = t.win(pct);
+        else {
+          var tips = [];
+          if (r.over >= 0) tips.push(t.over(gName(r.over)));
+          if (r.under >= 0) tips.push(t.under(gName(r.under)));
+          text = (r.profit < 0 ? t.lost : t.score(pct)) + t.tip + (tips.length ? tips.join("; ") + "." : t.all);
+        }
+        verdict.textContent = text;
+        verdict.className = "verdict " + (r.score >= 0.85 ? "good" : r.profit < 0 ? "bad" : "");
+        document.getElementById("gameMeta").textContent = t.meta(G.tries, Math.round(G.best * 100));
+      }
+      function gSparks() {
+        if (reduce) return;
+        ["#fbbf24", "#ff8a3d", "#ff3b4e", "#8b5cf6"].forEach(function (c) {
+          for (var n = 0; n < 4; n++) {
+            var dot = document.createElement("span"), ang = Math.random() * 6.283, far = 34 + Math.random() * 46;
+            dot.className = "spark";
+            dot.style.setProperty("--c", c);
+            dot.style.setProperty("--x", Math.cos(ang) * far + "px");
+            dot.style.setProperty("--y", Math.sin(ang) * far + "px");
+            stars.appendChild(dot);
+            setTimeout(dot.remove.bind(dot), 950);
+          }
+        });
+      }
+      function gRun() {
+        var a = gAlloc(), best = gBest(), top = gProfit(best), profit = gProfit(a);
+        var revs = a.map(function (spend, i) { return gRev(market[i], spend); });
+        var scale = Math.max.apply(null, market.map(function (c) { return c.cap; })) * 0.85;
+        var over = -1, under = -1, most = 4, least = 4;
+        a.forEach(function (spend, i) {
+          if (spend - best[i] > most) { most = spend - best[i]; over = i; }
+          if (best[i] - spend > least) { least = best[i] - spend; under = i; }
+        });
+        var score = Math.max(0, Math.min(profit / top, 1));
+        G.tries++; G.best = Math.max(G.best, score);
+        G.last = { profit: profit, score: score, over: over, under: under, rev: revs.reduce(function (x, y) { return x + y; }, 0), spend: a.reduce(function (x, y) { return x + y; }, 0) };
+
+        var wait = reduce ? 0 : 1500, run = document.getElementById("gameRun");
+        gameOut.classList.remove("done", "stale");
+        Array.prototype.forEach.call(stars.children, function (el) { el.classList.remove("on"); });
+        document.getElementById("gameVerdict").textContent = "";
+        busy(gameOut, wait);
+        tween("gameProfit", profit * 1000, lira, true, 1400);
+        revs.forEach(function (rev, i) {
+          var chip = gbars[i].querySelector("b"), roas = a[i] ? rev / a[i] : 0;
+          gbars[i].querySelector("em").style.setProperty("--s", Math.min(rev / scale, 1));
+          chip.textContent = a[i] ? "ROAS " + fmt(roas, 1) : "—";
+          chip.className = !a[i] ? "" : roas * G.margin >= 1 ? "good" : "bad";
+        });
+        run.disabled = true;
+        clearTimeout(G.timer);
+        G.timer = setTimeout(function () {
+          run.disabled = false;
+          gameOut.classList.add("done");
+          var lit = score >= 0.97 ? 3 : score >= 0.85 ? 2 : profit > 0 ? 1 : 0;
+          for (var n = 0; n < lit; n++) stars.children[n].classList.add("on");
+          if (lit === 3) gSparks();
+          gRender();
+        }, wait);
+      }
+      function gReset(fresh) {
+        if (fresh) market = gBase.map(function (c) { return { cap: c.cap * (0.6 + Math.random() * 0.9), k: c.k * (0.6 + Math.random()) }; });
+        clearTimeout(G.timer);
+        G.tries = 0; G.best = 0; G.last = null;
+        sliders.forEach(function (el) { el.value = 25; });
+        gameOut.classList.remove("done", "stale");
+        Array.prototype.forEach.call(stars.children, function (el) { el.classList.remove("on"); });
+        Array.prototype.forEach.call(gbars, function (el) { el.querySelector("em").style.setProperty("--s", 0); });
+        document.getElementById("gameRun").disabled = false;
+        tween("gameProfit", null);
+        gRender();
+      }
+      gameForm.addEventListener("input", function (e) { gSync(e.target); });
+      document.getElementById("gameRun").addEventListener("click", gRun);
+      document.getElementById("gameNew").addEventListener("click", function () { gReset(true); });
+      buttons.forEach(function (b) { b.addEventListener("click", gRender); });
+      gReset(false);
 
       /* ---------- Contact form ---------- */
       var form = document.getElementById("contactForm");
