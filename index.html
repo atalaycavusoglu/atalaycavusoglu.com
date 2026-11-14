@@ -160,7 +160,9 @@
     @media (max-width: 760px) { nav a { display: none; } }
 
     /* ---------- Reveal ---------- */
-    .reveal { opacity: 0; transform: translateY(36px); filter: blur(10px); transition: opacity .9s var(--ease), transform .9s var(--ease), filter .9s var(--ease); transition-delay: var(--d, 0s); }
+    .reveal { opacity: 0; transform: translateY(36px); filter: blur(10px); }
+    /* :not(.shown) outranks the hover transitions on cards; .shown is set once the reveal has played */
+    .reveal:not(.shown) { transition: opacity .9s var(--ease), transform .9s var(--ease), filter .9s var(--ease); transition-delay: var(--d, 0s); }
     .reveal.in { opacity: 1; transform: none; filter: blur(0); }
     /* Headings reveal word by word */
     .reveal.words { opacity: 1; transform: none; filter: none; }
@@ -470,7 +472,8 @@
     .calc-rows { margin-top: 22px; display: grid; }
     .calc-rows div { display: flex; justify-content: space-between; gap: 12px; padding: 11px 0; border-top: 1px solid var(--line); font-size: 14.5px; }
     .calc-rows b { font: 600 16px "Space Grotesk", sans-serif; }
-    .verdict { margin-top: 18px; padding: 14px 16px; border-radius: 14px; font-size: 14px; font-weight: 500; background: var(--surface); border: 1px solid var(--line); }
+    .calc-out .big, .calc-rows b { font-variant-numeric: tabular-nums; }
+    .verdict { margin-top: 18px; padding: 14px 16px; border-radius: 14px; font-size: 14px; font-weight: 500; background: var(--surface); border: 1px solid var(--line); transition: color .35s, background .35s, border-color .35s; }
     .verdict.good { color: #4ade80; border-color: rgba(74, 222, 128, .3); background: rgba(74, 222, 128, .07); }
     .verdict.bad { color: #ff6b78; border-color: rgba(255, 59, 78, .35); background: rgba(255, 59, 78, .08); }
     .calc-note { margin-top: 16px; font-size: 13px; color: var(--muted); }
@@ -1162,6 +1165,12 @@
       }, { threshold: 0.15, rootMargin: "0px 0px -60px 0px" });
       document.querySelectorAll(".reveal").forEach(function (el) {
         if (!el.closest(".hero")) io.observe(el);
+        // Hand the element back to its own hover transitions once it has faded in
+        el.addEventListener("transitionend", function done(e) {
+          if (e.target !== el || e.propertyName !== "opacity") return;
+          el.classList.add("shown");
+          el.removeEventListener("transitionend", done);
+        });
       });
 
       /* ---------- Counters ---------- */
@@ -1301,6 +1310,24 @@
       function fmt(n, digits) {
         return n.toLocaleString(root.lang === "en" ? "en-US" : "tr-TR", { minimumFractionDigits: digits || 0, maximumFractionDigits: digits || 0 });
       }
+      // Results glide to their new value instead of jumping; the first run plays when the panel scrolls into view
+      var calcSeen = reduce, calcDur = 450, tweens = {};
+      function tween(id, to, render) {
+        var el = document.getElementById(id), s = tweens[id] || (tweens[id] = { v: 0 });
+        cancelAnimationFrame(s.raf);
+        if (to === null) { s.v = 0; el.textContent = "—"; return; }
+        var from = s.v, t0 = null, dur = calcDur;
+        if (!calcSeen || reduce || from === to) { s.v = to; el.textContent = render(to); return; }
+        s.raf = requestAnimationFrame(function step(ts) {
+          if (!t0) t0 = ts;
+          var p = Math.min((ts - t0) / dur, 1);
+          s.v = p < 1 ? from + (to - from) * (1 - Math.pow(1 - p, 3)) : to;
+          el.textContent = render(s.v);
+          if (p < 1) s.raf = requestAnimationFrame(step);
+        });
+      }
+      function lira(v) { return fmt(v) + " ₺"; }
+      function ratio(v) { return fmt(v, 1); }
       function calc() {
         var f = calcForm.elements, t = calcText[root.lang] || calcText.tr;
         var price = num(f.price.value) || 0;
@@ -1311,18 +1338,18 @@
         var roas = num(f.roas.value);
         var verdict = document.getElementById("verdict");
 
-        [vat, cost, other, Math.max(cm, 0)].forEach(function (v, i) {
+        if (calcSeen) [vat, cost, other, Math.max(cm, 0)].forEach(function (v, i) {
           document.getElementById("calcBar").children[i].style.flexGrow = Math.max(v, 0);
         });
-        document.getElementById("cmVal").textContent = fmt(cm) + " ₺";
-        document.getElementById("maxCpa").textContent = fmt(Math.max(cm, 0)) + " ₺";
+        tween("cmVal", cm, lira);
+        tween("maxCpa", Math.max(cm, 0), lira);
 
         if (price <= 0 || cm <= 0) {
-          document.getElementById("beRoas").textContent = "—";
+          tween("beRoas", null);
           verdict.textContent = t.none; verdict.className = "verdict bad";
           return;
         }
-        document.getElementById("beRoas").textContent = fmt(price / cm, 1);
+        tween("beRoas", price / cm, ratio);
         if (!(roas > 0)) { verdict.textContent = t.empty; verdict.className = "verdict"; return; }
         var profit = cm - price / roas;
         var r = fmt(roas, roas % 1 ? 1 : 0);
@@ -1333,6 +1360,17 @@
       calcForm.addEventListener("input", calc);
       buttons.forEach(function (b) { b.addEventListener("click", calc); });
       calc();
+      if (!calcSeen) {
+        var calcIo = new IntersectionObserver(function (entries) {
+          if (!entries[0].isIntersecting) return;
+          calcIo.disconnect();
+          calcSeen = true; calcDur = 1300;
+          for (var id in tweens) tweens[id].v = 0;
+          calc();
+          calcDur = 450;
+        }, { threshold: 0.15, rootMargin: "0px 0px -60px 0px" });
+        calcIo.observe(document.querySelector(".calc-out"));
+      }
 
       /* ---------- Contact form ---------- */
       var form = document.getElementById("contactForm");
