@@ -378,6 +378,12 @@
     .card ul { list-style: none; margin-top: 20px; display: grid; gap: 10px; }
     .card li { font-size: 14px; display: flex; gap: 10px; align-items: baseline; }
     .card li::before { content: "→"; color: var(--accent); font-weight: 600; }
+    /* Bullets and list rows follow their card in one by one */
+    .card.in li, .list-card.in .row { animation: rowIn .7s var(--ease) backwards; animation-delay: calc(var(--d, 0s) + .3s + var(--n, 0) * .09s); }
+    .card li:nth-child(2), .list-card .row:nth-child(3) { --n: 1; }
+    .card li:nth-child(3), .list-card .row:nth-child(4) { --n: 2; }
+    .card li:nth-child(4), .list-card .row:nth-child(5) { --n: 3; }
+    @keyframes rowIn { from { opacity: 0; transform: translateX(-16px); } }
     @media (max-width: 760px) { .cards { grid-template-columns: 1fr; } .card { padding: 26px; } }
 
     /* Timeline */
@@ -509,6 +515,35 @@
     .calc-note a { color: var(--accent); }
     @media (max-width: 860px) { .calc { grid-template-columns: 1fr; } }
     @media (max-width: 520px) { .calc-form, .calc-out { padding: 22px; } .calc-form { grid-template-columns: 1fr; } .field input { font-size: 16px; } }
+
+    /* Budget planner */
+    .calc-out .big.sm { font-size: clamp(38px, 5.2vw, 54px); }
+    .calc-out .sub b { color: var(--text); font-weight: 600; }
+    .funnel { position: relative; display: grid; gap: 5px; margin: 26px 0 4px; }
+    .frow { display: grid; grid-template-columns: 112px 1fr auto; align-items: center; gap: 16px; font-size: 14.5px; }
+    .frow span { color: var(--muted); }
+    .frow b { font: 600 16px "Space Grotesk", sans-serif; font-variant-numeric: tabular-nums; }
+    .frow i {
+      display: block; height: 46px; width: var(--w); margin: 0 auto;
+      background: linear-gradient(180deg, var(--c), color-mix(in srgb, var(--c) 50%, transparent));
+      clip-path: polygon(0 0, 100% 0, calc(100% - var(--cut)) 100%, var(--cut) 100%);
+      opacity: 0; transform: translateY(-14px) scaleX(.5);
+      transition: opacity .6s var(--ease), transform .7s var(--ease); transition-delay: calc(.35s + var(--i) * .16s);
+    }
+    .calc-out.in .frow i { opacity: 1; transform: none; }
+    /* Two drops keep falling through the funnel */
+    .funnel::before, .funnel::after {
+      content: ""; position: absolute; left: 53px; top: 0; width: 6px; height: 6px; border-radius: 50%; opacity: 0;
+      background: #fff; box-shadow: 0 0 10px 2px rgba(255, 255, 255, .7);
+      animation: fall 2.6s cubic-bezier(.5, 0, .8, .6) 1.4s infinite;
+    }
+    .funnel::after { animation-delay: 2.7s; }
+    @keyframes fall { 0% { transform: translateY(-6px); opacity: 0; } 12%, 85% { opacity: 1; } 100% { transform: translateY(146px); opacity: 0; } }
+    .form-status.ok::before {
+      content: "✓"; display: inline-grid; place-items: center; width: 20px; height: 20px; margin-right: 8px; border-radius: 50%;
+      background: #22c55e; color: #06210f; font-weight: 700; font-size: 12px; animation: pop .5s var(--ease) backwards;
+    }
+    @keyframes pop { from { transform: scale(0) rotate(-45deg); } 60% { transform: scale(1.2); } }
 
     /* Latest writing */
     .post-link {
@@ -722,6 +757,7 @@
       <nav>
         <a href="#now"><span class="tr">Şu an</span><span class="en">Now</span></a>
         <a href="#experience"><span class="tr">Deneyim</span><span class="en">Experience</span></a>
+        <a href="#roas"><span class="tr">Araçlar</span><span class="en">Tools</span></a>
         <a href="blog/">Blog</a>
         <a href="cv.html">CV</a>
         <a href="#contact"><span class="tr">İletişim</span><span class="en">Contact</span></a>
@@ -1014,6 +1050,47 @@
           </figure>
           <div class="verdict" id="verdict"></div>
           <p class="calc-note"><span class="tr">Hesabın mantığını <a href="blog/roas-tek-basina-yetmez/">ROAS tek başına yetmez</a> yazımda anlattım.</span><span class="en">I explain the logic in my post <a href="blog/roas-tek-basina-yetmez/">“ROAS isn't enough”</a> (Turkish).</span></p>
+        </div>
+      </div>
+    </section>
+
+    <section id="plan" class="wrap">
+      <div class="label reveal"><span class="tr">Ücretsiz araç</span><span class="en">Free tool</span></div>
+      <h2 class="reveal"><span class="tr">Hedefin için <span class="grad">ne kadar bütçe?</span></span><span class="en">How much budget <span class="grad">for your goal?</span></span></h2>
+      <p class="lead reveal" style="margin:-24px 0 36px">
+        <span class="tr">Aylık ciro hedefini gir; gereken siparişi, tıklamayı ve reklam bütçesini geriye doğru hesaplayayım.</span>
+        <span class="en">Enter your monthly revenue goal and I'll work backwards to the orders, clicks and ad budget it takes.</span>
+      </p>
+      <div class="calc">
+        <form class="calc-form reveal" id="planForm" autocomplete="off" onsubmit="return false">
+          <label class="full"><span class="tr">Aylık ciro hedefi</span><span class="en">Monthly revenue goal</span>
+            <span class="field"><input name="target" inputmode="decimal" value="500000"><span>₺</span></span>
+          </label>
+          <label><span class="tr">Ortalama sepet tutarı</span><span class="en">Average order value</span>
+            <span class="field"><input name="aov" inputmode="decimal" value="1000"><span>₺</span></span>
+          </label>
+          <label><span class="tr">Dönüşüm oranı</span><span class="en">Conversion rate</span>
+            <span class="field"><input name="cr" inputmode="decimal" value="1,5"><span>%</span></span>
+          </label>
+          <label class="full"><span class="tr">Tıklama başı maliyet (TBM)</span><span class="en">Cost per click (CPC)</span>
+            <span class="field"><input name="cpc" inputmode="decimal" value="6"><span>₺</span></span>
+          </label>
+        </form>
+        <div class="calc-out reveal" id="planOut" style="--d:.1s" aria-live="polite">
+          <div class="k"><span class="tr">Gereken aylık reklam bütçesi</span><span class="en">Monthly ad budget needed</span></div>
+          <div class="big sm grad" id="planBudget">200.000 ₺</div>
+          <div class="sub"><span class="tr">Günde yaklaşık </span><span class="en">About </span><b id="planDaily">6.667 ₺</b><span class="en"> per day</span></div>
+          <div class="funnel">
+            <div class="frow" style="--w:100%;--cut:15%;--c:var(--accent-3);--i:0"><i></i><span><span class="tr">Tıklama</span><span class="en">Clicks</span></span><b id="planClicks">33.333</b></div>
+            <div class="frow" style="--w:70%;--cut:21.43%;--c:var(--accent-2);--i:1"><i></i><span><span class="tr">Sipariş</span><span class="en">Orders</span></span><b id="planOrders">500</b></div>
+            <div class="frow" style="--w:40%;--cut:37.5%;--c:var(--accent);--i:2"><i></i><span><span class="tr">Ciro</span><span class="en">Revenue</span></span><b id="planRev">500.000 ₺</b></div>
+          </div>
+          <div class="calc-rows">
+            <div><span><span class="tr">Bu planın ROAS'ı</span><span class="en">This plan's ROAS</span></span><b id="planRoas">2,5</b></div>
+            <div><span><span class="tr">Sipariş başı reklam maliyeti</span><span class="en">Ad cost per order</span></span><b id="planCpa">400 ₺</b></div>
+          </div>
+          <div class="verdict" id="planVerdict"></div>
+          <p class="calc-note"><span class="tr">Başabaş değeri <a href="#roas">yukarıdaki hesaplayıcıdan</a> gelir; oradaki rakamları kendi ürününe göre gir.</span><span class="en">The break-even value comes from <a href="#roas">the calculator above</a>; enter your own product's numbers there.</span></p>
         </div>
       </div>
     </section>
@@ -1357,12 +1434,13 @@
       }
       // Results glide to their new value instead of jumping; the first run plays when the panel scrolls into view
       var calcSeen = reduce, calcDur = 450, tweens = {};
-      function tween(id, to, render) {
+      function tween(id, to, render, live, dur) {
         var el = document.getElementById(id), s = tweens[id] || (tweens[id] = { v: 0 });
         cancelAnimationFrame(s.raf);
         if (to === null) { s.v = 0; el.textContent = "—"; return; }
-        var from = s.v, t0 = null, dur = calcDur;
-        if (!calcSeen || reduce || from === to) { s.v = to; el.textContent = render(to); return; }
+        var from = s.v, t0 = null;
+        if (live === undefined) { live = calcSeen; dur = calcDur; }
+        if (!live || reduce || from === to) { s.v = to; el.textContent = render(to); return; }
         s.raf = requestAnimationFrame(function step(ts) {
           if (!t0) t0 = ts;
           var p = Math.min((ts - t0) / dur, 1);
@@ -1431,11 +1509,11 @@
         });
       }
       // Keep screen readers from announcing every frame of a tween
-      var calcOut = document.querySelector(".calc-out"), busyTimer;
-      function busy() {
-        calcOut.setAttribute("aria-busy", "true");
-        clearTimeout(busyTimer);
-        busyTimer = setTimeout(function () { calcOut.removeAttribute("aria-busy"); }, calcDur + 80);
+      var calcOut = document.querySelector(".calc-out"), lastBe = null;
+      function busy(el, dur) {
+        el.setAttribute("aria-busy", "true");
+        clearTimeout(el.busyTimer);
+        el.busyTimer = setTimeout(function () { el.removeAttribute("aria-busy"); }, dur + 80);
       }
       function ratio(v) { return fmt(v, 1); }
       function calc() {
@@ -1451,7 +1529,8 @@
         if (calcSeen) [vat, cost, other, Math.max(cm, 0)].forEach(function (v, i) {
           document.getElementById("calcBar").children[i].style.flexGrow = Math.max(v, 0);
         });
-        busy();
+        busy(calcOut, calcDur);
+        lastBe = price > 0 && cm > 0 ? price / cm : null;
         chartTo(price > 0 && cm > 0 ? { price: price, cm: cm, roas: roas > 0 ? roas : 0 } : null);
         tween("cmVal", cm, lira);
         tween("maxCpa", Math.max(cm, 0), lira);
@@ -1477,11 +1556,65 @@
           if (!entries[0].isIntersecting) return;
           calcIo.disconnect();
           calcSeen = true; calcDur = 1300;
-          for (var id in tweens) tweens[id].v = 0;
+          ["beRoas", "cmVal", "maxCpa"].forEach(function (id) { if (tweens[id]) tweens[id].v = 0; });
           calc();
           calcDur = 450;
         }, { threshold: 0.15, rootMargin: "0px 0px -60px 0px" });
         calcIo.observe(calcOut);
+      }
+
+      /* ---------- Ad budget planner ---------- */
+      var planForm = document.getElementById("planForm"), planOut = document.getElementById("planOut");
+      var planIds = ["planBudget", "planDaily", "planClicks", "planOrders", "planRev", "planRoas", "planCpa"];
+      var planSeen = reduce, planDur = 450;
+      var planText = {
+        tr: {
+          bad: "Hesaplayabilmem için tüm alanlara sıfırdan büyük değerler gir.",
+          open: function (r) { return "Bu plan ROAS " + r + " veriyor. Kârlı olup olmadığını görmek için yukarıdaki hesaplayıcıya ürün rakamlarını gir."; },
+          loss: function (r, be) { return "Bu plan ROAS " + r + " veriyor, yukarıdaki ürünün başabaşı ise " + be + ". Bu haliyle zarar edersin: dönüşüm oranını artırman ya da tıklama maliyetini düşürmen gerek."; },
+          gain: function (r, be) { return "Bu plan ROAS " + r + " veriyor, yukarıdaki ürünün başabaşı " + be + ". Plan kârlı görünüyor."; }
+        },
+        en: {
+          bad: "Enter values above zero in every field so I can calculate.",
+          open: function (r) { return "This plan gives a ROAS of " + r + ". Enter your product's numbers in the calculator above to see whether that's profitable."; },
+          loss: function (r, be) { return "This plan gives a ROAS of " + r + ", but the product above breaks even at " + be + ". As it stands you'd lose money: raise the conversion rate or lower the cost per click."; },
+          gain: function (r, be) { return "This plan gives a ROAS of " + r + " and the product above breaks even at " + be + ". The plan looks profitable."; }
+        }
+      };
+      function count(v) { return fmt(Math.round(v)); }
+      function plan() {
+        var f = planForm.elements, t = planText[root.lang] || planText.tr;
+        var target = num(f.target.value), aov = num(f.aov.value), cr = num(f.cr.value), cpc = num(f.cpc.value);
+        var verdict = document.getElementById("planVerdict");
+        busy(planOut, planDur);
+        if (!(target > 0 && aov > 0 && cr > 0 && cpc > 0)) {
+          planIds.forEach(function (id) { tween(id, null); });
+          verdict.textContent = t.bad; verdict.className = "verdict";
+          return;
+        }
+        var orders = target / aov, clicks = orders / (cr / 100), budget = clicks * cpc, roas = target / budget;
+        var out = { planBudget: [budget, lira], planDaily: [budget / 30, lira], planClicks: [clicks, count], planOrders: [orders, count], planRev: [target, lira], planRoas: [roas, ratio], planCpa: [budget / orders, lira] };
+        planIds.forEach(function (id) { tween(id, out[id][0], out[id][1], planSeen, planDur); });
+
+        var r = fmt(roas, 1);
+        if (!lastBe) { verdict.textContent = t.open(r); verdict.className = "verdict"; }
+        else if (roas < lastBe - 0.05) { verdict.textContent = t.loss(r, fmt(lastBe, 1)); verdict.className = "verdict bad"; }
+        else { verdict.textContent = t.gain(r, fmt(lastBe, 1)); verdict.className = "verdict good"; }
+      }
+      planForm.addEventListener("input", plan);
+      calcForm.addEventListener("input", plan);
+      buttons.forEach(function (b) { b.addEventListener("click", plan); });
+      plan();
+      if (!planSeen) {
+        var planIo = new IntersectionObserver(function (entries) {
+          if (!entries[0].isIntersecting) return;
+          planIo.disconnect();
+          planSeen = true; planDur = 1300;
+          planIds.forEach(function (id) { if (tweens[id]) tweens[id].v = 0; });
+          plan();
+          planDur = 450;
+        }, { threshold: 0.15, rootMargin: "0px 0px -60px 0px" });
+        planIo.observe(planOut);
       }
 
       /* ---------- Contact form ---------- */
